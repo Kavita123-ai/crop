@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Crop AI Uncertainty</title>
+
+    <!-- External CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header>
+        <h1>🌿 Crop AI Uncertainty</h1>
+        <p>AI-Based Plant Disease Detection System</p>
+    </header>
+
+
+    <!-- MAIN CONTAINER -->
+
+    <main class="container">
+
+        <h2>Upload Plant Leaf Image</h2>
+
+        <p>Upload a leaf image to identify its disease.</p>
+
+
+        <!-- IMAGE UPLOAD FORM -->
+
+        <form id="predict-form"
+              action="/predict"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <input
+                type="file"
+                name="file"
+                accept=".jpg,.jpeg,.png"
+                required
+            >
+
+            <button type="submit" id="predict-btn">
+                Predict Disease
+            </button>
+
+        </form>
+
+
+        <!-- ERROR MESSAGE -->
+
+        {% if error %}
+
+            <div class="error">
+                {{ error }}
+            </div>
+
+            {% if image_file %}
+
+                <div class="result">
+
+                    <img
+                        src="{{ url_for('static', filename='uploads/' + image_file) }}"
+                        alt="Uploaded image"
+                        class="preview"
+                    >
+
+                </div>
+
+            {% endif %}
+
+        {% endif %}
+
+
+        <!-- PREDICTION RESULT -->
+
+        {% if prediction %}
+
+            {% set conf = prediction.confidence|float %}
+            {% set unc = prediction.uncertainty|float %}
+
+
+            <!-- RELIABILITY CONDITIONS -->
+
+            {% if conf >= 85 and unc <= 15 %}
+
+                {% set level = 'high' %}
+                {% set title = 'High confidence' %}
+                {% set advice = 'The prediction is reliable.' %}
+
+            {% elif conf >= 60 and unc <= 30 %}
+
+                {% set level = 'medium' %}
+                {% set title = 'Moderate confidence' %}
+                {% set advice = 'Consider verifying with another image.' %}
+
+            {% else %}
+
+                {% set level = 'low' %}
+                {% set title = 'High uncertainty' %}
+                {% set advice = 'Upload a clearer image or consult an expert.' %}
+
+            {% endif %}
+
+
+            <!-- DISEASE NAME FORMATTING -->
+
+            {% set disease_label = prediction.disease.replace('___', ' - ').replace('_', ' ') %}
+
+
+            <!-- RESULT CARD -->
+
+            <div class="result">
+
+                <h2>Prediction Result</h2>
+
+
+                <!-- UPLOADED LEAF IMAGE -->
+
+                <img
+                    src="{{ url_for('static', filename='uploads/' + image_file) }}"
+                    alt="Uploaded plant leaf"
+                    class="preview"
+                >
+
+
+                <!-- PREDICTED DISEASE -->
+
+                {% if level == 'low' %}
+
+                    <p>
+                        <strong>Predicted Disease:</strong>
+                        Uncertain
+                    </p>
+
+                    <p class="closest-match">
+                        Closest match: {{ disease_label }}
+                    </p>
+
+                {% else %}
+
+                    <p>
+                        <strong>Predicted Disease:</strong>
+                        {{ disease_label }}
+                    </p>
+
+                {% endif %}
+
+
+                <!-- CONFIDENCE -->
+
+                <p>
+                    <strong>Confidence:</strong>
+                    {{ '%.2f'|format(conf) }}%
+                </p>
+
+
+                <!-- UNCERTAINTY -->
+
+                <p>
+                    <strong>Uncertainty:</strong>
+                    {{ '%.2f'|format(unc) }}%
+                </p>
+
+
+                <!-- RELIABILITY MESSAGE -->
+
+                <div class="reliability {{ level }}">
+
+                    <strong>{{ title }}</strong>
+
+                    <p>{{ advice }}</p>
+
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+        <p>🌱 Crop AI Uncertainty | Plant Disease Detection</p>
+    </footer>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        // Prevent multiple submissions
+
+        const form = document.getElementById("predict-form");
+        const btn = document.getElementById("predict-btn");
+
+        form.addEventListener("submit", function () {
+
+            btn.disabled = true;
+
+            btn.textContent = "Analyzing...";
+
+        });
+
+
+        // Reset button when returning to the page
+
+        window.addEventListener("pageshow", function () {
+
+            btn.disabled = false;
+
+            btn.textContent = "Predict Disease";
+
+        });
+
+    </script>
+
+</body>
+
+</html>
